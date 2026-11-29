@@ -343,6 +343,48 @@ jobs:
           name: server-linux-headless
           path: target/release/server
 
+  build-macos-headless:
+    name: Build macOS arm64 (headless)
+    runs-on: macos-latest
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name != 'push'
+    env:
+      LIBTORRENT_STATIC: "1"
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+      PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system dependencies
+        run: brew install boost cmake openssl@3 pkg-config
+
+      - name: Install libtorrent 2.1.1
+        run: bash .github/scripts/install-libtorrent.sh
+
+      # No tray, TUI or settings window, so it runs cleanly as a headless sidecar.
+      - name: Build headless server
+        run: cargo build --release -p server --features libtorrent --no-default-features
+
+      - name: Verify standalone macOS binary
+        run: |
+          otool -L target/release/server
+          if otool -L target/release/server | grep -E '/opt/homebrew|/usr/local'; then
+            echo "ERROR: headless macOS binary links non-system dylibs" >&2
+            exit 1
+          fi
+          target/release/server --help >/dev/null || true
+
+      - name: Upload headless binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-macos-arm64-headless
+          path: target/release/server
+
   build-arch:
     name: Build Arch Linux
     runs-on: ubuntu-latest
@@ -417,7 +459,7 @@ jobs:
 
   release:
     name: Create Release
-    needs: [build-windows, build-linux, build-linux-headless, build-arch]
+    needs: [build-windows, build-linux, build-linux-headless, build-macos-headless, build-arch]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     permissions:
@@ -465,6 +507,8 @@ jobs:
           copy_file artifacts/server-linux-headless/server stream-server-linux-amd64-headless
           copy_latest artifacts/server-linux-deb "*.deb" stream-server-linux-amd64.deb
           copy_latest artifacts/server-linux-appimage "*.AppImage" stream-server-linux-amd64.AppImage
+          # macOS
+          copy_file artifacts/server-macos-arm64-headless/server stream-server-macos-arm64-headless
           # Arch
           copy_latest artifacts/server-arch-pkg "stream-server-[0-9]*.pkg.tar.zst" stream-server-arch-x86_64.pkg.tar.zst
           (cd release && sha256sum * > SHA256SUMS.txt)
