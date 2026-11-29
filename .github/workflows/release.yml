@@ -372,12 +372,12 @@ jobs:
 
       - name: Verify standalone macOS binary
         run: |
+          file target/release/server
           otool -L target/release/server
           if otool -L target/release/server | grep -E '/opt/homebrew|/usr/local'; then
             echo "ERROR: headless macOS binary links non-system dylibs" >&2
             exit 1
           fi
-          target/release/server --help >/dev/null || true
 
       - name: Upload headless binary
         uses: actions/upload-artifact@v7
