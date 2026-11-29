@@ -10,10 +10,10 @@ build_root="$(mktemp -d)"
 trap 'rm -rf "${build_root}"' EXIT
 
 curl --fail --location --retry 5 --output "${build_root}/${archive}" "${source_url}"
-if command -v sha256sum >/dev/null 2>&1; then
-  echo "${archive_sha256}  ${build_root}/${archive}" | sha256sum --check --strict
+if [ "$(uname -s)" = "Darwin" ]; then
+  echo "${archive_sha256}  ${build_root}/${archive}" | shasum -a 256 -c
 else
-  echo "${archive_sha256}  ${build_root}/${archive}" | shasum -a 256 --check
+  echo "${archive_sha256}  ${build_root}/${archive}" | sha256sum --check --strict
 fi
 tar --extract --gzip --file "${build_root}/${archive}" --directory "${build_root}"
 
