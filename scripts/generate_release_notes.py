@@ -24,6 +24,8 @@ ASSET_LABELS = {
     "stream-server-updater-windows-amd64.exe": "Windows updater",
     "stream-server-linux-amd64.deb": "Debian / Ubuntu",
     "stream-server-linux-amd64": "Linux portable",
+    "stream-server-linux-amd64-headless": "Linux headless",
+    "stream-server-macos-arm64-headless": "macOS Apple Silicon headless",
     "stream-server-settings-linux-amd64": "Linux settings GUI",
     "stream-server-linux-amd64.AppImage": "Linux AppImage",
     "stream-server-arch-x86_64.pkg.tar.zst": "Arch Linux",
